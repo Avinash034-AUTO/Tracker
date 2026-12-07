@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Script Tracker</title>
+
+
+<style>
+
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+
+body{
+    font-family:Segoe UI,Arial,sans-serif;
+    min-height:100vh;
+    background:linear-gradient(
+        135deg,
+        #2E1A47,
+        #EF476F,
+        #FF6B35,
+        #FFD166
+    );
+    color:white;
+}
+
+
+.header{
+    text-align:center;
+    padding:25px;
+    background:rgba(0,0,0,0.3);
+}
+
+
+.container{
+    width:95%;
+    max-width:1400px;
+    margin:20px auto;
+}
+
+
+.stats{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+    gap:15px;
+    margin-bottom:20px;
+}
+
+
+.stat-card{
+    background:rgba(255,255,255,0.15);
+    padding:20px;
+    border-radius:12px;
+    text-align:center;
+}
+
+
+.stat-card h3{
+    margin-bottom:10px;
+}
+
+
+.stat-number{
+    font-size:30px;
+    color:#FFD166;
+    font-weight:bold;
+}
+
+
+.panel{
+    background:rgba(255,255,255,0.15);
+    padding:20px;
+    border-radius:12px;
+}
+
+
+textarea{
+    width:100%;
+    height:150px;
+    padding:12px;
+    border:none;
+    border-radius:8px;
+    resize:vertical;
+}
+
+
+.search-box{
+    width:100%;
+    padding:10px;
+    border:none;
+    border-radius:8px;
+    margin-top:15px;
+}
+
+
+.button-group{
+    margin-top:15px;
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+}
+
+
+button{
+    border:none;
+    padding:12px 18px;
+    border-radius:8px;
+    cursor:pointer;
+    font-weight:bold;
+}
+
+
+.import-btn{
+    background:#10B981;
+    color:white;
+}
+
+
+.clear-btn{
+    background:#DC2626;
+    color:white;
+}
+
+
+.tables{
+    margin-top:20px;
+    display:flex;
+    flex-direction:column;
+    gap:20px;
+}
+
+
+.table-card{
+    background:rgba(255,255,255,0.15);
+    border-radius:12px;
+    padding:15px;
+}
+
+
+.table-card h2{
+    margin-bottom:10px;
+}
+
+
+table{
+    width:100%;
+    border-collapse:collapse;
+}
+
+
+th{
+    background:#1A1128;
+    color:#FFD166;
+}
+
+
+th,
+td{
+    padding:10px;
+    border:1px solid rgba(255,255,255,0.2);
+}
+
+
+select{
+    padding:8px;
+    border:none;
+    border-radius:6px;
+}
+
+
+.note-box{
+    width:100%;
+    padding:8px;
+    border:none;
+    border-radius:6px;
+}
+
+
+@media(max-width:900px){
+
+
+    .tables{
+        grid-template-columns:1fr;
+    }
+
+
+}
+
+
+</style>
+</head>
+<body>
+
+
+<div class="header">
+    <h1>🌅 Script Tracker</h1>
+</div>
+
+
+<div class="container">
+
+
+    <div class="stats">
+
+
+        <div class="stat-card">
+            <h3>Total Scripts</h3>
+            <div id="totalCount" class="stat-number">0</div>
+        </div>
+
+
+        <div class="stat-card">
+            <h3>NOT Debugged</h3>
+            <div id="notDebuggedCount" class="stat-number">0</div>
+        </div>
+
+
+        <div class="stat-card">
+            <h3>Debugged</h3>
+            <div id="debuggedCount" class="stat-number">0</div>
+        </div>
+
+
+    </div>
+
+
+    <div class="panel">
+
+
+        <textarea
+            id="scriptInput"
+            placeholder="Enter one script per line"></textarea>
+
+
+        <div class="button-group">
+
+
+            <button
+                class="import-btn"
+                id="importBtn">
+                Import Scripts
+            </button>
+
+
+            <button
+                class="clear-btn"
+                id="clearBtn">
+                Clear All
+            </button>
+
+
+        </div>
+
+
+        <input
+            type="text"
+            id="searchBox"
+            class="search-box"
+            placeholder="Search scripts">
+
+
+    </div>
+
+
+    <div class="tables">
+
+
+        <div class="table-card">
+
+
+            <h2>🔴 NOT Debugged</h2>
+
+
+            <table>
+
+
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Script</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+
+
+                <tbody id="notDebuggedTable">
+                </tbody>
+
+
+            </table>
+
+
+        </div>
+
+
+        <div class="table-card">
+
+
+            <h2>🟢 Debugged</h2>
+
+
+            <table>
+
+
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Script</th>
+                        <th>Status</th>
+                        <th>Debug Notes</th>
+                    </tr>
+                </thead>
+
+
+                <tbody id="debuggedTable">
+                </tbody>
+
+
+            </table>
+
+
+        </div>
+
+
+    </div>
+
+
+</div>
+
+
+<script>
+
+
+let scripts =
+JSON.parse(
+localStorage.getItem("scriptTracker")
+) || [];
+
+
+function saveData(){
+
+
+    localStorage.setItem(
+        "scriptTracker",
+        JSON.stringify(scripts)
+    );
+
+
+}
+
+
+function addScripts(){
+
+
+    const text =
+        document.getElementById(
+            "scriptInput"
+        ).value.trim();
+
+
+    if(text === ""){
+
+
+        alert(
+            "Enter script names first."
+        );
+
+
+        return;
+    }
+
+
+    const lines =
+        text.split("\n");
+
+
+    let added = 0;
+
+
+    lines.forEach(function(line){
+
+
+        const name = line.trim();
+
+
+        if(name === ""){
+            return;
+        }
+
+
+        const exists =
+            scripts.some(
+                s =>
+                s.name.toLowerCase()
+                ===
+                name.toLowerCase()
+            );
+
+
+        if(!exists){
+
+
+            scripts.push({
+                name:name,
+                status:"NOT Debugged",
+                notes:""
+            });
+
+
+            added++;
+        }
+
+
+    });
+
+
+    saveData();
+
+
+    document.getElementById(
+        "scriptInput"
+    ).value = "";
+
+
+    renderTables();
+
+
+    alert(
+        added +
+        " script(s) imported"
+    );
+
+
+}
+
+
+function updateStatus(index,value){
+
+
+    scripts[index].status = value;
+
+
+    saveData();
+
+
+    renderTables();
+
+
+}
+
+
+function updateNotes(index,value){
+
+
+    scripts[index].notes = value;
+
+
+    saveData();
+
+
+}
+
+
+function clearAll(){
+
+
+    if(
+        confirm(
+            "Delete all scripts?"
+        )
+    ){
+
+
+        scripts = [];
+
+
+        saveData();
+
+
+        renderTables();
+    }
+}
+
+
+function renderTables(){
+
+
+    const search =
+        document.getElementById(
+            "searchBox"
+        )
+        .value
+        .toLowerCase();
+
+
+    const notTable =
+        document.getElementById(
+            "notDebuggedTable"
+        );
+
+
+    const dbgTable =
+        document.getElementById(
+            "debuggedTable"
+        );
+
+
+    notTable.innerHTML = "";
+    dbgTable.innerHTML = "";
+
+
+    let notIndex = 0;
+    let dbgIndex = 0;
+
+
+    scripts.forEach(function(script,index){
+
+
+        if(
+            !script.name
+            .toLowerCase()
+            .includes(search)
+        ){
+            return;
+        }
+
+
+        if(
+            script.status
+            ===
+            "NOT Debugged"
+        ){
+
+
+            notIndex++;
+
+
+            notTable.innerHTML += `
+            <tr>
+                <td>${notIndex}</td>
+                <td>${script.name}</td>
+
+
+                <td>
+                    <select
+                        onchange="updateStatus(${index},this.value)">
+
+
+                        <option selected>
+                            NOT Debugged
+                        </option>
+
+
+                        <option>
+                            Debugged
+                        </option>
+
+
+                    </select>
+                </td>
+            </tr>
+            `;
+
+
+        }else{
+
+
+            dbgIndex++;
+
+
+            dbgTable.innerHTML += `
+            <tr>
+
+
+                <td>${dbgIndex}</td>
+
+
+                <td>${script.name}</td>
+
+
+                <td>
+
+
+                    <select
+                        onchange="updateStatus(${index},this.value)">
+
+
+                        <option>
+                            NOT Debugged
+                        </option>
+
+
+                        <option selected>
+                            Debugged
+                        </option>
+
+
+                    </select>
+
+
+                </td>
+
+
+                <td>
+
+
+                    <input
+                        class="note-box"
+                        type="text"
+                        placeholder="Enter notes"
+                        value="${script.notes || ''}"
+                        onchange="updateNotes(${index},this.value)">
+
+
+                </td>
+
+
+            </tr>
+            `;
+
+
+        }
+
+
+    });
+
+
+    document.getElementById(
+        "totalCount"
+    ).innerText =
+    scripts.length;
+
+
+    document.getElementById(
+        "notDebuggedCount"
+    ).innerText =
+    scripts.filter(
+        x => x.status === "NOT Debugged"
+    ).length;
+
+
+    document.getElementById(
+        "debuggedCount"
+    ).innerText =
+    scripts.filter(
+        x => x.status === "Debugged"
+    ).length;
+
+
+}
+
+
+document
+.getElementById("importBtn")
+.addEventListener(
+    "click",
+    addScripts
+);
+
+
+document
+.getElementById("clearBtn")
+.addEventListener(
+    "click",
+    clearAll
+);
+
+
+document
+.getElementById("searchBox")
+.addEventListener(
+    "input",
+    renderTables
+);
+
+
+renderTables();
+
+
+</script>
+
+
+</body>
+</html>

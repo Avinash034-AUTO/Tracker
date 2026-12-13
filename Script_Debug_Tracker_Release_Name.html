@@ -1,0 +1,1160 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Script Debug Tracker</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: linear-gradient(
+        135deg,
+        #2E1A47 0%,
+        #EF476F 40%,
+        #FF6B35 70%,
+        #FFD166 100%
+    );
+    min-height: 100vh;
+    color: white;
+}
+
+.header {
+    text-align: center;
+    padding: 25px;
+    background: rgba(0,0,0,0.3);
+    backdrop-filter: blur(8px);
+}
+
+.header h1 {
+    color: #FFD166;
+}
+
+.container {
+    width: 95%;
+    max-width: 1500px;
+    margin: 20px auto;
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit,minmax(200px,1fr));
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.stat-card {
+    background: rgba(255,255,255,0.15);
+    backdrop-filter: blur(10px);
+    border-radius: 15px;
+    padding: 20px;
+    text-align: center;
+}
+
+.stat-card h3 {
+    margin-bottom: 10px;
+}
+
+.value {
+    font-size: 30px;
+    font-weight: bold;
+    color: #FFD166;
+}
+
+.card {
+    background: rgba(255,255,255,0.15);
+    backdrop-filter: blur(10px);
+    border-radius: 15px;
+    padding: 20px;
+    margin-bottom: 20px;
+}
+
+textarea {
+    width: 100%;
+    min-height: 150px;
+    padding: 12px;
+    border: none;
+    border-radius: 10px;
+    resize: vertical;
+    font-family: monospace;
+    font-size: 14px;
+}
+
+.search-box {
+    width: 100%;
+    margin-top: 15px;
+    padding: 12px;
+    border: none;
+    border-radius: 10px;
+}
+
+.button-group {
+    margin-top: 15px;
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+button {
+    border: none;
+    padding: 12px 20px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+button:hover {
+    opacity: 0.88;
+}
+
+.import-btn {
+    background: #FF6B35;
+    color: white;
+}
+
+.clear-btn,
+.delete-btn {
+    background: #991B1B;
+    color: white;
+}
+
+.delete-btn {
+    padding: 7px 12px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 15px;
+    background: rgba(255,255,255,0.12);
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+th {
+    background: #1A1128;
+    color: #FFD166;
+}
+
+th, td {
+    padding: 12px;
+    border-bottom: 1px solid rgba(255,255,255,0.2);
+    text-align: left;
+    vertical-align: middle;
+}
+
+tr:hover {
+    background: rgba(255,255,255,0.08);
+}
+
+select {
+    padding: 8px 12px;
+    border: none;
+    border-radius: 8px;
+    min-width: 150px;
+}
+
+.status-wrapper {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.empty {
+    text-align: center;
+    padding: 25px;
+    color: #FFD166;
+}
+
+.progress-container {
+    width: 100%;
+    height: 12px;
+    background: rgba(0,0,0,0.3);
+    border-radius: 10px;
+    margin-top: 10px;
+    overflow: hidden;
+}
+
+.progress-bar {
+    height: 100%;
+    width: 0%;
+    background: #FFD166;
+    transition: width 0.3s;
+}
+
+.table-wrapper {
+    overflow-x: auto;
+}
+
+.section-title {
+    margin-bottom: 10px;
+}
+
+.not-debugged-title {
+    color: #FFD166;
+}
+
+.debugged-title {
+    color: #86EFAC;
+}
+
+/* Analysis popup */
+
+.analysis-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background: rgba(0,0,0,0.75);
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.analysis-modal.show {
+    display: flex;
+}
+
+.analysis-dialog {
+    background: #241633;
+    width: 100%;
+    max-width: 650px;
+    padding: 25px;
+    border-radius: 15px;
+    border: 1px solid #FFD166;
+    box-shadow: 0 15px 50px rgba(0,0,0,0.5);
+    max-height: 90vh;
+    overflow-y: auto;
+}
+
+.analysis-dialog h2 {
+    color: #FFD166;
+    margin-bottom: 12px;
+}
+
+.analysis-meta {
+    margin: 15px 0;
+    line-height: 1.8;
+    overflow-wrap: anywhere;
+}
+
+.analysis-dialog label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: bold;
+}
+
+.analysis-dialog textarea {
+    width: 100%;
+    min-height: 200px;
+    padding: 12px;
+    border-radius: 10px;
+    border: none;
+    resize: vertical;
+    font-family: Arial, sans-serif;
+    font-size: 14px;
+    color: #222;
+}
+
+.submit-analysis-btn {
+    background: #15803D;
+    color: white;
+}
+
+.cancel-analysis-btn {
+    background: #555;
+    color: white;
+}
+
+.analysis-display {
+    width: 100%;
+    min-width: 220px;
+    min-height: 30px;
+    padding: 10px;
+    border-radius: 8px;
+    border: none;
+    resize: vertical;
+    font-family: Arial, sans-serif;
+    font-size: 13px;
+}
+
+.analysis-label {
+    color: #86EFAC;
+    font-weight: bold;
+    display: block;
+    margin-bottom: 5px;
+}
+
+@media(max-width:600px) {
+    th, td {
+        padding: 8px;
+        font-size: 12px;
+    }
+
+    .analysis-dialog {
+        padding: 18px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="header">
+    <h1>🌅 Script Debug Tracker</h1>
+    <p>Sunset Theme Dashboard</p>
+</div>
+
+<div class="container">
+
+    <!-- Dashboard -->
+
+    <div class="stats">
+
+        <div class="stat-card">
+            <h3>Total Scripts</h3>
+            <div id="totalCount" class="value">0</div>
+        </div>
+
+        <div class="stat-card">
+            <h3>Debugged</h3>
+            <div id="debuggedCount" class="value">0</div>
+        </div>
+
+        <div class="stat-card">
+            <h3>NOT Debugged</h3>
+            <div id="notDebuggedCount" class="value">0</div>
+        </div>
+
+        <div class="stat-card">
+            <h3>Completion</h3>
+            <div id="progressText" class="value">0%</div>
+
+            <div class="progress-container">
+                <div id="progressBar" class="progress-bar"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Import Scripts -->
+
+    <div class="card">
+
+        <h3>Import Release Name & Script Name</h3>
+
+        <br>
+
+        <textarea
+            id="scriptInput"
+            placeholder="Enter one release name and script name per line
+
+REL-001 bgp_rpki_hardening.py
+REL-002 evpn_telemetry.robot
+REL-003 jti_infra_mts.py"></textarea>
+
+        <div class="button-group">
+
+            <button class="import-btn" onclick="addScripts()">
+                Import Scripts
+            </button>
+
+            <button class="clear-btn" onclick="clearAllScripts()">
+                Clear All
+            </button>
+
+        </div>
+
+        <input
+            type="text"
+            id="searchBox"
+            class="search-box"
+            placeholder="Search release name or script name..."
+        >
+
+    </div>
+
+    <!-- NOT DEBUGGED TABLE -->
+
+    <div class="card">
+
+        <h2 class="section-title not-debugged-title">
+            ⏳ NOT Debugged Scripts
+        </h2>
+
+        <div class="table-wrapper">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Release Name</th>
+                        <th>Script Name</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+
+                <tbody id="notDebuggedBody"></tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+    <!-- DEBUGGED TABLE -->
+
+    <div class="card">
+
+        <h2 class="section-title debugged-title">
+            ✅ Debugged Scripts
+        </h2>
+
+        <div class="table-wrapper">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Release Name</th>
+                        <th>Script Name</th>
+                        <th>Status / Analysis</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+
+                <tbody id="debuggedBody"></tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- Mandatory Analysis Popup -->
+
+<div id="analysisModal" class="analysis-modal"
+     role="dialog"
+     aria-modal="true"
+     aria-labelledby="analysisModalTitle">
+
+    <div class="analysis-dialog">
+
+        <h2 id="analysisModalTitle">
+            📝 Debugging Analysis Required
+        </h2>
+
+        <p>
+            Please provide the debugging analysis before moving
+            this script to the Debugged table.
+        </p>
+
+        <div class="analysis-meta">
+
+            <div>
+                <strong>Release Name:</strong>
+                <span id="modalSubmission"></span>
+            </div>
+
+            <div>
+                <strong>Script Name:</strong>
+                <span id="modalScriptName"></span>
+            </div>
+
+        </div>
+
+        <label for="analysisText">
+            Debugging Analysis *
+        </label>
+
+        <textarea
+            id="analysisText"
+            placeholder="Enter the complete debugging analysis here..."
+            required></textarea>
+
+        <div class="button-group">
+
+            <button
+                type="button"
+                class="cancel-analysis-btn"
+                onclick="cancelAnalysis()">
+                Cancel
+            </button>
+
+            <button
+                type="button"
+                class="submit-analysis-btn"
+                onclick="submitAnalysis()">
+                Submit Analysis
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+
+// =======================================
+// LOAD SAVED DATA
+// =======================================
+
+let scripts = [];
+
+let pendingAnalysisScriptId = null;
+
+try {
+
+    const storedData = JSON.parse(
+        localStorage.getItem("scriptTracker") || "[]"
+    );
+
+    scripts = Array.isArray(storedData)
+        ? storedData.map(item => ({
+
+            id: item.id || (
+                "script-" + Math.random().toString(36).slice(2)
+            ),
+
+            releaseName: item.releaseName || item.submissionNumber || "",
+
+            name: item.name || "",
+
+            status: item.status === "Debugged"
+                ? "Debugged"
+                : "NOT Debugged",
+
+            analysis: item.analysis || item.debugNotes || "",
+
+            debugNotes: item.debugNotes || item.analysis || ""
+
+        }))
+        : [];
+
+} catch (error) {
+
+    alert("Unable to read saved script data.");
+
+}
+
+
+// =======================================
+// SAVE DATA
+// =======================================
+
+function saveData() {
+
+    try {
+
+        localStorage.setItem(
+            "scriptTracker",
+            JSON.stringify(scripts)
+        );
+
+    } catch (error) {
+
+        alert("Unable to save data. Browser storage may be full.");
+
+    }
+
+}
+
+
+// =======================================
+// IMPORT SCRIPTS
+// =======================================
+
+function addScripts() {
+
+    const text = document
+        .getElementById("scriptInput")
+        .value.trim();
+
+    if (!text) {
+
+        alert("Please enter release names and script names.");
+
+        return;
+
+    }
+
+    const lines = text
+        .split(/\r?\n/)
+        .map(line => line.trim())
+        .filter(Boolean);
+
+    let added = 0;
+    let skipped = 0;
+
+    const existingReleaseNames = new Set(
+        scripts.map(s => s.releaseName.toLowerCase())
+    );
+
+    const existingNames = new Set(
+        scripts.map(s => s.name.toLowerCase())
+    );
+
+    lines.forEach(line => {
+
+        const match = line.match(/^(\S+)\s+(.+)$/);
+
+        if (!match) {
+
+            skipped++;
+
+            return;
+
+        }
+
+        const releaseName = match[1].trim();
+
+        const name = match[2].trim();
+
+        const releaseKey = releaseName.toLowerCase();
+
+        const nameKey = name.toLowerCase();
+
+        if (
+            existingReleaseNames.has(releaseKey) ||
+            existingNames.has(nameKey)
+        ) {
+
+            skipped++;
+
+            return;
+
+        }
+
+        scripts.push({
+
+            id: "script-" + Math.random().toString(36).slice(2),
+
+            releaseName,
+
+            name,
+
+            status: "NOT Debugged",
+
+            analysis: "",
+
+            debugNotes: ""
+
+        });
+
+        existingReleaseNames.add(releaseKey);
+
+        existingNames.add(nameKey);
+
+        added++;
+
+    });
+
+    saveData();
+
+    document.getElementById("scriptInput").value = "";
+
+    renderTables();
+
+    alert(
+        added + " script(s) imported.\n" +
+        skipped + " line(s) skipped."
+    );
+
+}
+
+
+// =======================================
+// UPDATE STATUS
+// =======================================
+
+function updateStatus(id, value) {
+
+    const script = scripts.find(s => s.id === id);
+
+    if (!script) return;
+
+    // If user selects Debugged, open mandatory analysis popup.
+
+    if (value === "Debugged") {
+
+        pendingAnalysisScriptId = id;
+
+        document.getElementById("modalSubmission").textContent =
+            script.releaseName;
+
+        document.getElementById("modalScriptName").textContent =
+            script.name;
+
+        document.getElementById("analysisText").value =
+            script.analysis || script.debugNotes || "";
+
+        document.getElementById("analysisModal")
+            .classList.add("show");
+
+        document.getElementById("analysisText").focus();
+
+        // Script remains in NOT Debugged until analysis is submitted.
+
+        renderTables();
+
+        return;
+
+    }
+
+    // Moving a Debugged script back to NOT Debugged.
+
+    script.status = "NOT Debugged";
+
+    saveData();
+
+    renderTables();
+
+}
+
+
+// =======================================
+// CANCEL ANALYSIS
+// =======================================
+
+function cancelAnalysis() {
+
+    pendingAnalysisScriptId = null;
+
+    document.getElementById("analysisModal")
+        .classList.remove("show");
+
+    document.getElementById("analysisText").value = "";
+
+    // Script remains NOT Debugged.
+
+    renderTables();
+
+}
+
+
+// =======================================
+// SUBMIT ANALYSIS
+// =======================================
+
+function submitAnalysis() {
+
+    const analysis = document
+        .getElementById("analysisText")
+        .value.trim();
+
+    // Mandatory validation.
+
+    if (!analysis) {
+
+        alert("Please enter the debugging analysis before submitting.");
+
+        document.getElementById("analysisText").focus();
+
+        return;
+
+    }
+
+    const script = scripts.find(
+        s => s.id === pendingAnalysisScriptId
+    );
+
+    if (!script) {
+
+        alert("Selected script could not be found.");
+
+        cancelAnalysis();
+
+        return;
+
+    }
+
+    // Save analysis.
+
+    script.analysis = analysis;
+
+    script.debugNotes = analysis;
+
+    // Change status only after successful analysis submission.
+
+    script.status = "Debugged";
+
+    saveData();
+
+    pendingAnalysisScriptId = null;
+
+    document.getElementById("analysisModal")
+        .classList.remove("show");
+
+    document.getElementById("analysisText").value = "";
+
+    // Refresh tables and dashboard.
+
+    renderTables();
+
+}
+
+
+// =======================================
+// UPDATE ANALYSIS
+// =======================================
+
+function updateAnalysis(id, value) {
+
+    const script = scripts.find(s => s.id === id);
+
+    if (!script) return;
+
+    script.analysis = value;
+
+    script.debugNotes = value;
+
+    saveData();
+
+}
+
+
+// Backward compatibility.
+
+function updateDebugNotes(id, value) {
+
+    updateAnalysis(id, value);
+
+}
+
+
+// =======================================
+// DELETE INDIVIDUAL SCRIPT
+// =======================================
+
+function deleteScript(id) {
+
+    const script = scripts.find(s => s.id === id);
+
+    if (!script) return;
+
+    if (confirm("Delete " + script.name + "?")) {
+
+        scripts = scripts.filter(s => s.id !== id);
+
+        saveData();
+
+        renderTables();
+
+    }
+
+}
+
+
+// =======================================
+// CLEAR ALL
+// =======================================
+
+function clearAllScripts() {
+
+    if (confirm("Delete all scripts?")) {
+
+        scripts = [];
+
+        pendingAnalysisScriptId = null;
+
+        document.getElementById("analysisModal")
+            .classList.remove("show");
+
+        saveData();
+
+        renderTables();
+
+    }
+
+}
+
+
+// =======================================
+// CREATE TABLE ROW
+// =======================================
+
+function createScriptRow(script, index) {
+
+    const row = document.createElement("tr");
+
+    const numberCell = document.createElement("td");
+
+    numberCell.textContent = index + 1;
+
+    const submissionCell = document.createElement("td");
+
+    submissionCell.textContent = script.releaseName;
+
+    const nameCell = document.createElement("td");
+
+    nameCell.textContent = script.name;
+
+    const statusCell = document.createElement("td");
+
+    const wrapper = document.createElement("div");
+
+    wrapper.className = "status-wrapper";
+
+    const select = document.createElement("select");
+
+    ["NOT Debugged", "Debugged"].forEach(status => {
+
+        const option = document.createElement("option");
+
+        option.value = status;
+
+        option.textContent = status;
+
+        select.appendChild(option);
+
+    });
+
+    select.value = script.status;
+
+    select.addEventListener("change", () => {
+
+        updateStatus(script.id, select.value);
+
+    });
+
+    wrapper.appendChild(select);
+
+    // Display multiline analysis for Debugged scripts.
+
+    if (script.status === "Debugged") {
+
+        const analysisWrapper = document.createElement("div");
+
+        analysisWrapper.style.width = "100%";
+
+        const label = document.createElement("span");
+
+        label.className = "analysis-label";
+
+        label.textContent = "Debugging Analysis";
+
+        const analysis = document.createElement("textarea");
+
+        analysis.className = "analysis-display";
+
+        analysis.placeholder = "Debugging analysis...";
+
+        analysis.value = script.analysis || script.debugNotes || "";
+
+        analysis.setAttribute(
+            "aria-label",
+            "Debugging analysis for " + script.name
+        );
+
+        analysis.addEventListener("input", () => {
+
+            updateAnalysis(script.id, analysis.value);
+
+        });
+
+        analysisWrapper.appendChild(label);
+
+        analysisWrapper.appendChild(analysis);
+
+        wrapper.appendChild(analysisWrapper);
+
+    }
+
+    statusCell.appendChild(wrapper);
+
+    const actionCell = document.createElement("td");
+
+    const deleteButton = document.createElement("button");
+
+    deleteButton.className = "delete-btn";
+
+    deleteButton.textContent = "Delete";
+
+    deleteButton.addEventListener("click", () => {
+
+        deleteScript(script.id);
+
+    });
+
+    actionCell.appendChild(deleteButton);
+
+    row.appendChild(numberCell);
+
+    row.appendChild(submissionCell);
+
+    row.appendChild(nameCell);
+
+    row.appendChild(statusCell);
+
+    row.appendChild(actionCell);
+
+    return row;
+
+}
+
+
+// =======================================
+// RENDER TABLES
+// =======================================
+
+function renderTables() {
+
+    const search = document
+        .getElementById("searchBox")
+        .value.toLowerCase();
+
+    const notDebuggedBody = document.getElementById(
+        "notDebuggedBody"
+    );
+
+    const debuggedBody = document.getElementById(
+        "debuggedBody"
+    );
+
+    notDebuggedBody.replaceChildren();
+
+    debuggedBody.replaceChildren();
+
+    const filtered = scripts.filter(script =>
+
+        script.name.toLowerCase().includes(search) ||
+
+        script.releaseName.toLowerCase().includes(search)
+
+    );
+
+    const notDebugged = filtered.filter(
+        script => script.status === "NOT Debugged"
+    );
+
+    const debugged = filtered.filter(
+        script => script.status === "Debugged"
+    );
+
+
+    // NOT DEBUGGED TABLE
+
+    if (notDebugged.length === 0) {
+
+        const row = document.createElement("tr");
+
+        const cell = document.createElement("td");
+
+        cell.colSpan = 5;
+
+        cell.className = "empty";
+
+        cell.textContent = "No NOT Debugged Scripts Available";
+
+        row.appendChild(cell);
+
+        notDebuggedBody.appendChild(row);
+
+    } else {
+
+        notDebugged.forEach((script, index) => {
+
+            notDebuggedBody.appendChild(
+                createScriptRow(script, index)
+            );
+
+        });
+
+    }
+
+
+    // DEBUGGED TABLE
+
+    if (debugged.length === 0) {
+
+        const row = document.createElement("tr");
+
+        const cell = document.createElement("td");
+
+        cell.colSpan = 5;
+
+        cell.className = "empty";
+
+        cell.textContent = "No Debugged Scripts Available";
+
+        row.appendChild(cell);
+
+        debuggedBody.appendChild(row);
+
+    } else {
+
+        debugged.forEach((script, index) => {
+
+            debuggedBody.appendChild(
+                createScriptRow(script, index)
+            );
+
+        });
+
+    }
+
+
+    // DASHBOARD STATISTICS
+
+    const total = scripts.length;
+
+    const completed = scripts.filter(
+        s => s.status === "Debugged"
+    ).length;
+
+    const pending = total - completed;
+
+    const progress = total === 0
+        ? 0
+        : Math.round((completed / total) * 100);
+
+    document.getElementById("totalCount").textContent = total;
+
+    document.getElementById("debuggedCount").textContent =
+        completed;
+
+    document.getElementById("notDebuggedCount").textContent =
+        pending;
+
+    document.getElementById("progressText").textContent =
+        progress + "%";
+
+    document.getElementById("progressBar").style.width =
+        progress + "%";
+
+}
+
+
+// =======================================
+// SEARCH
+// =======================================
+
+document
+    .getElementById("searchBox")
+    .addEventListener("input", renderTables);
+
+
+// =======================================
+// INITIAL RENDERING
+// =======================================
+
+renderTables();
+
+</script>
+
+</body>
+</html>
